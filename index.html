@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Newton's Second Law — F = ma</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #161922; color: #c8d0e8; font-family: 'Segoe UI', Arial, sans-serif;
+         display: flex; height: 100vh; overflow: hidden; }
+
+  #canvas-area { flex: 1; position: relative; min-width: 0; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #logo-img {
+    position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+    width: 15%; height: auto; pointer-events: none; opacity: 0.82;
+  }
+
+  /* ── Panel ── */
+  #panel {
+    width: 310px; min-width: 310px; background: #1e2130;
+    border-left: 2px solid #3c4155;
+    display: flex; flex-direction: column;
+    padding: 14px 14px 10px; overflow-y: auto; gap: 0;
+  }
+  .panel-title { font-size: 15px; font-weight: 600; color: #9aaad0; margin-bottom: 10px; text-align: center; }
+  .sep { height: 1px; background: #3c4155; margin: 10px 0; }
+  .section-label { font-size: 12px; color: #6878a0; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* Dropdowns */
+  select {
+    width: 100%; height: 34px; background: #252a3a; border: 1px solid #4a5070;
+    color: #d0daf0; border-radius: 5px; padding: 0 8px; font-size: 13px;
+    outline: none; cursor: pointer; margin-bottom: 8px;
+  }
+  select:focus { border-color: #6080c0; }
+
+  /* Form fields */
+  .form-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .form-row label { font-size: 12px; color: #8090b0; width: 80px; flex-shrink: 0; }
+  .form-row input {
+    flex: 1; height: 30px; background: #252a3a; border: 1px solid #4a5070;
+    color: #d0daf0; border-radius: 4px; padding: 0 8px; font-size: 13px; outline: none;
+  }
+  .form-row input:focus { border-color: #6080c0; }
+
+  /* Buttons */
+  button {
+    background: #2a2f45; border: 1px solid #4a5070; color: #c8d0e8;
+    border-radius: 5px; cursor: pointer; font-size: 13px;
+    padding: 0 10px; transition: background 0.12s;
+  }
+  button:hover { background: #35405a; }
+  button:active { background: #4a5070; }
+  #add-btn { width: 100%; height: 36px; margin-top: 4px; color: #80d0a0; border-color: #407050; }
+  #add-btn:hover { background: #253530; }
+  #clear-btn { width: 100%; height: 34px; margin-top: 4px; color: #e08080; border-color: #704040; }
+  #clear-btn:hover { background: #352525; }
+
+  /* Force list */
+  #force-list { margin-top: 4px; display: flex; flex-direction: column; gap: 3px; }
+  .force-item {
+    display: flex; align-items: center; gap: 6px;
+    background: #222638; border-radius: 4px; padding: 4px 6px;
+    font-size: 13px;
+  }
+  .force-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .force-text { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .del-btn {
+    width: 22px; height: 22px; padding: 0; flex-shrink: 0;
+    background: #3a2525; border-color: #704040; color: #e08080; font-size: 11px;
+  }
+  .del-btn:hover { background: #502828; }
+
+  #no-forces { font-size: 12px; color: #505870; font-style: italic; padding: 4px 0; }
+  #error-msg { color: #e05050; font-size: 12px; min-height: 16px; margin-top: 2px; }
+
+  /* Result box */
+  #result-box {
+    background: #1a1e2e; border: 1px solid #3c4155; border-radius: 6px;
+    padding: 8px 10px; margin-top: 6px;
+  }
+  #result-box .res-line { font-size: 14px; color: #e06060; margin-bottom: 2px; }
+  #result-box .res-sub  { font-size: 12px; color: #a08080; }
+
+  /* Animation controls */
+  #anim-controls { display: flex; gap: 6px; margin-top: 8px; }
+  #anim-controls button { flex: 1; height: 34px; }
+  #anim-btn  { color: #80d0ff; border-color: #305060; }
+  #anim-btn:hover  { background: #1a3040; }
+  #stop-btn  { color: #e0c060; border-color: #605030; }
+  #stop-btn:hover  { background: #302810; }
+  #reset-btn { color: #a0b0c8; border-color: #404858; }
+  #reset-btn:hover { background: #252a38; }
+</style>
+</head>
+<body>
+
+<div id="canvas-area">
+  <canvas id="canvas"></canvas>
+  <img id="logo-img" src="../matimatix.png" alt="matimatix">
+</div>
+
+<div id="panel">
+  <div class="panel-title">Newton's Second Law — F = ma</div>
+
+  <div class="section-label">Object</div>
+  <select id="obj-select">
+    <option value="0">Cart</option>
+    <option value="1">Box</option>
+    <option value="2">Ball</option>
+  </select>
+
+  <div class="section-label">Mass</div>
+  <select id="mass-select">
+    <option value="0.5">0.5 kg</option>
+    <option value="1" selected>1 kg</option>
+    <option value="2">2 kg</option>
+    <option value="5">5 kg</option>
+    <option value="10">10 kg</option>
+    <option value="20">20 kg</option>
+    <option value="50">50 kg</option>
+  </select>
+
+  <div class="sep"></div>
+  <div class="section-label">Gravity</div>
+  <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#8090b0;cursor:pointer;margin-bottom:6px">
+    <input type="checkbox" id="mg-toggle" style="accent-color:#e0c040;width:15px;height:15px;cursor:pointer">
+    <span>Include weight mg &nbsp;<span id="mg-val" style="color:#e0c040">(10.0 N ↓)</span></span>
+  </label>
+
+  <div class="sep"></div>
+  <div class="section-label">Add Force</div>
+
+  <div class="form-row">
+    <label>Name</label>
+    <input id="f-name" type="text" value="F1">
+  </div>
+  <div class="form-row">
+    <label>Magnitude (N)</label>
+    <input id="f-mag" type="text" value="10">
+  </div>
+  <div class="form-row">
+    <label>Direction (deg)</label>
+    <input id="f-angle" type="text" value="0">
+  </div>
+  <div id="error-msg"></div>
+  <button id="add-btn">+ Add Force</button>
+
+  <div class="sep"></div>
+  <div class="section-label">Active Forces</div>
+  <div id="force-list"><div id="no-forces">No forces added yet.</div></div>
+  <button id="clear-btn">Clear All</button>
+
+  <div class="sep"></div>
+  <div class="section-label">Result</div>
+  <div id="result-box">
+    <div class="res-line" id="res-accel">|a| = 0.00 m/s²</div>
+    <div class="res-sub"  id="res-angle">Direction: 0.0°</div>
+  </div>
+
+  <div class="sep"></div>
+  <div class="section-label">Animation</div>
+  <div id="anim-controls">
+    <button id="anim-btn">Animate</button>
+    <button id="stop-btn">Stop</button>
+    <button id="reset-btn">Reset</button>
+  </div>
+</div>
+
+<script>
+// ─── mg state ─────────────────────────────────────────────────────────────────
+let mgEnabled = false;
+function getMgForce() {
+  return { name: 'mg', mag: obj().mass * 10, angle: 270, color: '#e0c040' };
+}
+
+// ─── Animation state ──────────────────────────────────────────────────────────
+let animating = false;
+let animT = 0;
+let animPrevTime = 0;
+const ANIM_DURATION = 5.0;
+const ANIM_PPM = 40;
+
+// ─── Palette ──────────────────────────────────────────────────────────────────
+const PALETTE = [
+  '#3498db', '#27ae60', '#9b59b6', '#e67e22',
+  '#1abc9c', '#f1c40f', '#34495e',
+];
+let colorCounter = 0;
+function nextColor() { return PALETTE[(colorCounter++) % PALETTE.length]; }
+
+// ─── State ────────────────────────────────────────────────────────────────────
+const objects = [
+  { name: 'Cart', mass: 1.0, forces: [] },
+  { name: 'Box',  mass: 1.0, forces: [] },
+  { name: 'Ball', mass: 1.0, forces: [] },
+];
+let selectedIdx = 0;
+function obj() { return objects[selectedIdx]; }
+
+function netAcceleration() {
+  const o = obj();
+  if (o.mass <= 0) return { ax: 0, ay: 0, mag: 0, angle: 0 };
+  let fx = 0, fy = 0;
+  for (const f of o.forces) {
+    fx += f.mag * Math.cos(f.angle * Math.PI / 180);
+    fy += f.mag * Math.sin(f.angle * Math.PI / 180);
+  }
+  if (mgEnabled) {
+    const mg = getMgForce();
+    fx += mg.mag * Math.cos(mg.angle * Math.PI / 180);
+    fy += mg.mag * Math.sin(mg.angle * Math.PI / 180);
+  }
+  const ax = fx / o.mass, ay = fy / o.mass;
+  const mag = Math.sqrt(ax * ax + ay * ay);
+  const angle = mag > 0 ? Math.atan2(ay, ax) * 180 / Math.PI : 0;
+  return { ax, ay, mag, angle };
+}
+
+function autoScale(W, H) {
+  const o = obj();
+  const mags = o.forces.map(f => f.mag);
+  if (mgEnabled) mags.push(getMgForce().mag);
+  const { mag: aMag } = netAcceleration();
+  mags.push(aMag * o.mass);
+  const maxMag = Math.max(...mags, 0);
+  if (maxMag === 0) return 30;
+  const maxPx = Math.min(W, H) * 0.35;
+  return Math.max(5, Math.min(maxPx / maxMag, 60));
+}
+
+// ─── Canvas ───────────────────────────────────────────────────────────────────
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+function resize() {
+  const area = canvas.parentElement;
+  canvas.width  = area.clientWidth;
+  canvas.height = area.clientHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ─── Drawing helpers ──────────────────────────────────────────────────────────
+function drawArrow(color, sx, sy, ex, ey, lw, headSize) {
+  const dx = ex - sx, dy = ey - sy;
+  if (Math.sqrt(dx*dx + dy*dy) < 2) return;
+  const angle = Math.atan2(dy, dx);
+  const spread = Math.PI / 6;
+
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw;
+  ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(ex, ey);
+  ctx.lineTo(ex - headSize * Math.cos(angle - spread), ey - headSize * Math.sin(angle - spread));
+  ctx.lineTo(ex - headSize * Math.cos(angle + spread), ey - headSize * Math.sin(angle + spread));
+  ctx.closePath(); ctx.fill();
+}
+
+function drawForceArrow(f, ox, oy, scale, W, H) {
+  // Y is inverted: math up = screen up → negate fy for screen
+  const fx = f.mag * Math.cos(f.angle * Math.PI / 180);
+  const fy = f.mag * Math.sin(f.angle * Math.PI / 180);
+  const ex = ox + fx * scale;
+  const ey = oy - fy * scale;
+
+  drawArrow(f.color, ox, oy, ex, ey, 3, 14);
+
+  // Label at midpoint with perpendicular offset, clamped to canvas
+  const mx = (ox + ex) / 2, my = (oy + ey) / 2;
+  const perpAngle = Math.atan2(ey - oy, ex - ox) + Math.PI / 2;
+  const offset = 14;
+  const lbl = `${f.name}: ${f.mag.toFixed(1)}N @ ${f.angle.toFixed(0)}deg`;
+  ctx.font = '14px Segoe UI, Arial, sans-serif';
+  ctx.fillStyle = f.color;
+  const tw = ctx.measureText(lbl).width;
+  const margin = 4;
+  const lx = Math.max(margin, Math.min(W - tw - margin, mx + offset * Math.cos(perpAngle) - tw / 2));
+  const ly = Math.max(margin + 14, Math.min(H - margin, my + offset * Math.sin(perpAngle) - 7));
+  ctx.fillText(lbl, lx, ly);
+}
+
+function drawAccelArrow(ax, ay, ox, oy, scale, W, H) {
+  if (Math.abs(ax) < 1e-9 && Math.abs(ay) < 1e-9) return;
+  const ex = ox + ax * scale;
+  const ey = oy - ay * scale;
+
+  // Glow layer
+  drawArrow('rgba(90,20,20,0.8)', ox, oy, ex, ey, 14, 28);
+  // Main arrow
+  drawArrow('#dc3232', ox, oy, ex, ey, 8, 22);
+
+  // Origin dot
+  ctx.beginPath(); ctx.arc(ox, oy, 5, 0, Math.PI*2);
+  ctx.fillStyle = '#dc3232'; ctx.fill();
+
+  // Label at midpoint of arrow, clamped to canvas
+  const mag = Math.sqrt(ax*ax + ay*ay);
+  ctx.font = 'bold 15px Segoe UI, Arial, sans-serif';
+  ctx.fillStyle = '#ff6464';
+  const lbl = `a = ${mag.toFixed(2)} m/s\u00b2`;
+  const tw = ctx.measureText(lbl).width;
+  const mx = (ox + ex) / 2, my = (oy + ey) / 2;
+  const margin = 4;
+  const lx = Math.max(margin, Math.min(W - tw - margin, mx - tw / 2));
+  const ly = Math.max(margin + 16, Math.min(H - margin, my - 16));
+  ctx.fillText(lbl, lx, ly);
+}
+
+function drawGrid(W, H, offsetX = 0, offsetY = 0) {
+  ctx.strokeStyle = '#373c4a'; ctx.lineWidth = 1;
+  const sp = 40;
+  const pxOffX = ((offsetX * ANIM_PPM) % sp + sp) % sp;
+  const pxOffY = ((-offsetY * ANIM_PPM) % sp + sp) % sp;
+  ctx.beginPath();
+  for (let x = -pxOffX; x < W + sp; x += sp) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+  for (let y = -pxOffY; y < H + sp; y += sp) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+  ctx.stroke();
+}
+
+function drawAxes(ox, oy, len) {
+  const c = '#646e86';
+  drawArrow(c, ox, oy, ox + len, oy, 1, 8);
+  drawArrow(c, ox, oy, ox, oy - len, 1, 8);
+  ctx.font = '13px Segoe UI, Arial, sans-serif';
+  ctx.fillStyle = c;
+  ctx.fillText('x', ox + len + 4, oy + 4);
+  ctx.fillText('y', ox + 4, oy - len - 6);
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function drawObject(type, cx, cy, r) {
+  const GRAY = '#969698', DARK = '#3c3c46', WHITE = '#f0f0f0';
+  if (type === 'ball') {
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2);
+    ctx.fillStyle = GRAY; ctx.fill();
+    ctx.strokeStyle = DARK; ctx.lineWidth = 3; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx - r/3, cy - r/3, r/5, 0, Math.PI*2);
+    ctx.fillStyle = WHITE; ctx.fill();
+
+  } else if (type === 'box') {
+    roundRect(cx - r, cy - r, r*2, r*2, 6);
+    ctx.fillStyle = GRAY; ctx.fill();
+    ctx.strokeStyle = DARK; ctx.lineWidth = 3; ctx.stroke();
+    ctx.strokeStyle = DARK; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx - r, cy - r); ctx.lineTo(cx + r, cy + r); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + r, cy - r); ctx.lineTo(cx - r, cy + r); ctx.stroke();
+
+  } else { // cart
+    const bh = r, bw = r * 2;
+    roundRect(cx - r, cy - r/2, bw, bh, 5);
+    ctx.fillStyle = GRAY; ctx.fill();
+    ctx.strokeStyle = DARK; ctx.lineWidth = 3; ctx.stroke();
+    const wr = Math.floor(r / 3);
+    for (const wx of [cx - Math.floor(r/2), cx + Math.floor(r/2)]) {
+      const wy = cy + Math.floor(r/2);
+      ctx.beginPath(); ctx.arc(wx, wy, wr, 0, Math.PI*2);
+      ctx.fillStyle = DARK; ctx.fill();
+      ctx.beginPath(); ctx.arc(wx, wy, wr - 4, 0, Math.PI*2);
+      ctx.fillStyle = '#c8c8c8'; ctx.fill();
+    }
+  }
+}
+
+// ─── Main draw ────────────────────────────────────────────────────────────────
+function draw(timestamp) {
+  // Advance animation time
+  if (animating) {
+    if (animPrevTime > 0) {
+      const dt = Math.min((timestamp - animPrevTime) / 1000, 1 / 30);
+      animT = Math.min(animT + dt, ANIM_DURATION);
+      if (animT >= ANIM_DURATION) animating = false;
+    }
+    animPrevTime = timestamp;
+  } else {
+    animPrevTime = 0;
+  }
+
+  const W = canvas.width, H = canvas.height;
+  ctx.fillStyle = '#161922'; ctx.fillRect(0, 0, W, H);
+
+  // Grid offset from kinematics s = 0.5 * a * t²
+  const { ax, ay, mag, angle: aAngle } = netAcceleration();
+  const px = 0.5 * ax * animT * animT;
+  const py = 0.5 * ay * animT * animT;
+  drawGrid(W, H, px, py);
+
+  const cx = Math.floor(W / 2), cy = Math.floor(H / 2);
+  const objTypes = ['cart', 'box', 'ball'];
+  const scale = autoScale(W, H);
+
+  drawAxes(cx, cy, 55);
+  drawObject(objTypes[selectedIdx], cx, cy, 36);
+
+  for (const f of obj().forces) {
+    drawForceArrow(f, cx, cy, scale, W, H);
+  }
+  if (mgEnabled) drawForceArrow(getMgForce(), cx, cy, scale, W, H);
+
+  // Acceleration arrow at top-right area (70% x, 30% y)
+  const accelX = Math.floor(W * 0.70), accelY = Math.floor(H * 0.30);
+  drawAccelArrow(ax, ay, accelX, accelY, scale, W, H);
+
+  // Title
+  ctx.font = '18px Segoe UI, Arial, sans-serif';
+  ctx.fillStyle = '#b4bed8';
+  ctx.textAlign = 'center';
+  ctx.fillText("Newton's Second Law:  F = ma", cx, 26);
+
+  // Object info
+  ctx.font = '14px Segoe UI, Arial, sans-serif';
+  ctx.fillStyle = '#8898b8';
+  ctx.fillText(`${obj().name}  |  m = ${obj().mass} kg`, cx, 50);
+  ctx.textAlign = 'left';
+
+  // Velocity display (top-left), shown once animation has started
+  if (animT > 0) {
+    const vmag = Math.sqrt((ax * animT) ** 2 + (ay * animT) ** 2);
+    ctx.font = 'bold 28px Segoe UI, Arial, sans-serif';
+    ctx.fillStyle = '#64d8ff';
+    ctx.textAlign = 'left';
+    ctx.fillText(`v = ${vmag.toFixed(2)} m/s`, 16, 80);
+    ctx.font = '14px Segoe UI, Arial, sans-serif';
+    ctx.fillStyle = '#4898a8';
+    ctx.fillText(`t = ${animT.toFixed(2)} s`, 16, 102);
+  }
+
+  requestAnimationFrame(draw);
+}
+draw();
+
+// ─── UI Logic ─────────────────────────────────────────────────────────────────
+function refreshPanel() {
+  // Object name & mass
+  document.getElementById('obj-select').value = String(selectedIdx);
+  const massEl = document.getElementById('mass-select');
+  const m = obj().mass;
+  massEl.value = String(m);
+
+  // Force list
+  const listEl = document.getElementById('force-list');
+  listEl.innerHTML = '';
+  if (obj().forces.length === 0) {
+    listEl.innerHTML = '<div id="no-forces">No forces added yet.</div>';
+  } else {
+    for (let i = 0; i < obj().forces.length; i++) {
+      const f = obj().forces[i];
+      const item = document.createElement('div');
+      item.className = 'force-item';
+      item.innerHTML = `
+        <span class="force-dot" style="background:${f.color}"></span>
+        <span class="force-text" style="color:${f.color}">${f.name}: ${f.mag.toFixed(1)}N @ ${f.angle.toFixed(0)}&deg;</span>
+        <button class="del-btn" data-i="${i}">X</button>
+      `;
+      listEl.appendChild(item);
+    }
+    listEl.querySelectorAll('.del-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        obj().forces.splice(parseInt(btn.dataset.i), 1);
+        refreshPanel();
+      });
+    });
+  }
+
+  // Result
+  const { mag, angle: aAngle } = netAcceleration();
+  document.getElementById('res-accel').textContent = `|a| = ${mag.toFixed(2)} m/s\u00b2`;
+  document.getElementById('res-angle').textContent  = `Direction: ${aAngle.toFixed(1)}\u00b0`;
+}
+refreshPanel();
+
+// Object selector
+document.getElementById('obj-select').addEventListener('change', e => {
+  selectedIdx = parseInt(e.target.value);
+  refreshPanel();
+});
+
+// Mass selector
+document.getElementById('mass-select').addEventListener('change', e => {
+  obj().mass = parseFloat(e.target.value);
+  document.getElementById('mg-val').textContent = `(${(obj().mass * 10).toFixed(1)} N ↓)`;
+  refreshPanel();
+});
+
+// mg toggle
+document.getElementById('mg-toggle').addEventListener('change', e => {
+  mgEnabled = e.target.checked;
+  refreshPanel();
+});
+
+// Add force
+document.getElementById('add-btn').addEventListener('click', () => {
+  const name = document.getElementById('f-name').value.trim();
+  const mag  = parseFloat(document.getElementById('f-mag').value);
+  const ang  = parseFloat(document.getElementById('f-angle').value);
+  const errEl = document.getElementById('error-msg');
+
+  if (!name)       { errEl.textContent = 'Force name is required.'; return; }
+  if (isNaN(mag) || mag <= 0) { errEl.textContent = 'Magnitude must be a positive number.'; return; }
+  if (isNaN(ang))  { errEl.textContent = 'Direction must be a number.'; return; }
+  errEl.textContent = '';
+
+  obj().forces.push({ name, mag, angle: ((ang % 360) + 360) % 360, color: nextColor() });
+
+  // Auto-increment name number
+  const m = name.match(/(\d+)$/);
+  if (m) document.getElementById('f-name').value = name.slice(0, m.index) + (parseInt(m[1]) + 1);
+
+  refreshPanel();
+});
+
+// Enter key in form fields triggers Add
+['f-name','f-mag','f-angle'].forEach(id => {
+  document.getElementById(id).addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('add-btn').click();
+  });
+});
+
+// Clear all
+document.getElementById('clear-btn').addEventListener('click', () => {
+  obj().forces = [];
+  refreshPanel();
+});
+
+// Animation controls
+document.getElementById('anim-btn').addEventListener('click', () => {
+  animating = true;
+  animPrevTime = 0;
+});
+document.getElementById('stop-btn').addEventListener('click', () => {
+  animating = false;
+  animPrevTime = 0;
+});
+document.getElementById('reset-btn').addEventListener('click', () => {
+  animating = false;
+  animT = 0;
+  animPrevTime = 0;
+});
+</script>
+</body>
+</html>
